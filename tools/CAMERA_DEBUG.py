@@ -47,7 +47,7 @@ CAMERA_USERS = re.compile(
     r'ZED_Diagnostic|ZED_Sensor_Viewer|ZED_Studio|ZEDfu|nvarguscamerasrc|ros2 launch')
 
 # nvargus-daemon probes every camera slot in the device tree; the empty ones
-# always log these (same list as check.sh).
+# always log these (same list as camera_check).
 ARGUS_BENIGN = re.compile('|'.join([
     'Model Name is NULL', 'ModuleNotPresent', 'Failed to init camera sub module',
     'PCL Open Failed', 'Sensor could not be opened', 'SCF: Error BadParameter',
@@ -530,7 +530,7 @@ def diagnose():
         ok = [i for i in s if s[i].status == 'PASS']
         if all(v.extra.get('locked') for v in s.values()):
             notes.append('Argus refused every capture, even right after a restart. Reboot the '
-                         'Jetson (do not run reset.sh) and run this again.')
+                         'Jetson (fast_reset does not clear it) and run this again.')
         elif len(ok) == 1:
             bad = 1 - ok[0]
             where = ('Frames arrive damaged (the kernel logged capture errors): suspect the '

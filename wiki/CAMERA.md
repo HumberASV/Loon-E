@@ -75,7 +75,7 @@ cycle, so on a clean boot don't run it before the first launch.
 `IMU_Daemon` depends on `zed_x_daemon`. If `zed_x_daemon` is restarted (by `ZED_Diagnostic` or by
 the SDK's automatic recovery), systemd stops `IMU_Daemon` and leaves it stopped. Video still
 works, but IMU data is gone. Check with `systemctl is-active IMU_Daemon` and start it with
-`sudo systemctl start IMU_Daemon`. `wtf` checks this too.
+`sudo systemctl start IMU_Daemon`. `camera_check` checks this too.
 
 ### 5. `ZED_Diagnostic --dmesg` doesn't test the camera
 

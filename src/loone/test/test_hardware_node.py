@@ -171,6 +171,15 @@ class TestTaskCallback:
         node.hardware.propellors.drive.assert_not_called()
         node.hardware.propellors.stop.assert_called_once()
 
+    def test_drive_stops_on_nan_heading(self, node):
+        # A fresh but NaN heading would fail every comparison in drive() and turn in place.
+        node.odom_callback(_odom(math.nan))
+
+        node.task_callback(_task(3, target_heading=90))
+
+        node.hardware.propellors.drive.assert_not_called()
+        node.hardware.propellors.stop.assert_called_once()
+
 
 class TestSafety:
     """check_safety() and the e-stop checks hold for every motor_command publisher."""

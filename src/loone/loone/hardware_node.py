@@ -32,7 +32,7 @@ Safety, enforced here so that it holds for every publisher (terminal_node, a fut
       freezing: the PCA9685 keeps the last pulse.
     * While the e-stop line (D13) is low, motor and ball launcher commands are refused, and the
       props and launcher stop as soon as it goes low.
-    * Heading hold stops if the ZED heading is older than heading_timeout seconds.
+    * Heading hold stops if the ZED heading is NaN or older than heading_timeout seconds.
 
 The battery topics report present=False when the INA3221 can't be read, so that
 subscribers can tell a failed sensor from a flat battery.
@@ -407,9 +407,9 @@ class HardwareNode(Node):
                         propellors.turn_in_place(direction)
 
                 case 3: #drive
-                    if heading_age > self.heading_timeout:
+                    if heading_age > self.heading_timeout or math.isnan(self.current_heading):
                         self.get_logger().warning(
-                            'No recent ZED heading, stopping instead of driving.',
+                            'No recent valid ZED heading, stopping instead of driving.',
                             throttle_duration_sec=BUS_ERROR_LOG_PERIOD)
                         propellors.stop()
                         command = 0
