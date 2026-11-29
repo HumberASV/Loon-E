@@ -6,44 +6,36 @@ on:
   pull_request:
 
 jobs:
+  shellcheck:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint the boat's shell scripts
+        run: |
+          shellcheck -S warning system/install.sh system/rootfs/etc/profile.d/loone.sh \
+            system/rootfs/usr/local/bin/start system/rootfs/usr/local/bin/wtf \
+            system/rootfs/usr/local/bin/fast_reset
+
   test-loone:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Remove problematic Microsoft repositories
-        run: |
-          sudo rm -f /etc/apt/sources.list.d/microsoft*.list
-          sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-keys EB3D30B63BE870EE || true
-          sudo apt-get update --allow-unauthenticated || sudo apt-get update || true
-
-      - name: Set up ROS 2 Humble
+      - name: Set up ROS 2 Jazzy
         uses: ros-tooling/setup-ros@v0.7
         with:
-          required-ros-distributions: humble
+          required-ros-distributions: jazzy
 
+      # The hardware libraries are imported even though the tests fake the hardware. Ubuntu 24.04's
+      # Python is externally managed (PEP 668), as on the boat.
       - name: Install Python test dependencies
         run: |
-          source /opt/ros/humble/setup.bash
-          python3 -m pip install --upgrade pip
-          python3 -m pip install pytest numpy adafruit-circuitpython-motor adafruit-circuitpython-pca9685 adafruit-circuitpython-ina3221
-
-      - name: Install ROS package dependencies
-        run: |
-          source /opt/ros/humble/setup.bash
-          sudo apt-get update
-          # Runner image ships libunwind-14-dev (LLVM), which conflicts with libunwind-dev needed by glog/nav2
-          sudo apt-get remove -y libunwind-14-dev || true
-          sudo apt-get install -y \
-            ros-humble-navigation2 \
-            ros-humble-nav2-bringup \
-            ros-humble-turtlebot3-bringup \
-            ros-humble-turtlebot3-navigation2 \
-            ros-humble-zed-msgs
+          python3 -m pip install --break-system-packages pytest numpy -r requirements.txt
 
       - name: Run loone unit tests
         run: |
-          source /opt/ros/humble/setup.bash
+          source /opt/ros/jazzy/setup.bash
           export PYTHONPATH="$PYTHONPATH:$GITHUB_WORKSPACE/src/loone:$GITHUB_WORKSPACE/src/loone/test/stubs"
-          python3 -m pytest src/loone/test/test_hardware_controller.py src/loone/test/test_hardware_node.py src/loone/test/test_battery.py -v
+          python3 -m pytest -v src/loone/test/test_hardware_controller.py src/loone/test/test_hardware_node.py \
+            src/loone/test/test_battery.py src/loone/test/test_terminal_node.py
