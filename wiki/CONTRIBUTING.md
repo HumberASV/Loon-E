@@ -5,8 +5,8 @@ Thanks for showing interest in contributing to this project.
 Here are some important resources:
 
 * Bugs? [Github Issues](https://github.com/HumberASV/Loon-E/issues) is where to report them.
-* Environment? see the [setup](setup/ENV.md) documentation.
-* Configuration? see the [config](setup/CONFIG.md) documentation.
+* Setup? See [Building](../README.md#building), and [system/](../system/README.md) for the boat.
+* Configuration? The node parameters are commented in [config.yaml](../src/loone/config/config.yaml), topics in each node's docstring.
 * License? [MIT](../LICENSE).
 
 ## AI Use

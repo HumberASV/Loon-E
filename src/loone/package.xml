@@ -18,38 +18,15 @@
   <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>nav_msgs</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>
-  <exec_depend>navigation2</exec_depend>
-  <exec_depend>nav2_bringup</exec_depend>
-  <!-- gps_waypoint_mission: FollowWaypoints action client (see task1.launch.py) -->
-  <exec_depend>nav2_msgs</exec_depend>
-  <!-- gps_waypoint_mission: FromLL request field is a geographic_msgs/GeoPoint -->
-  <exec_depend>geographic_msgs</exec_depend>
+  <!-- nav2 (navigation2, nav2_bringup, nav2_msgs, geographic_msgs) goes back in here when
+       something launches it. config/nav2_params.yaml is ready for it; see wiki/TODO.md. -->
 
-  <!-- nav2 + ros2_control chain (see bringup.launch.py) -->
-  <exec_depend>ros2_control</exec_depend>
-  <exec_depend>controller_manager</exec_depend>
-  <exec_depend>ros2_controllers</exec_depend>
-  <exec_depend>forward_command_controller</exec_depend>
-  <exec_depend>joint_state_broadcaster</exec_depend>
-  <exec_depend>topic_based_ros2_control</exec_depend>
   <exec_depend>robot_state_publisher</exec_depend>
   <exec_depend>xacro</exec_depend>
   <exec_depend>tf2_ros</exec_depend>
   <!-- Robot description (src/loone_urdf submodule) -->
   <exec_depend>le1000_urdf_t4</exec_depend>
-  <exec_depend>nav2_regulated_pure_pursuit_controller</exec_depend>
-  <exec_depend>threading</exec_depend>
-  <exec_depend>numpy</exec_depend>
-  <exec_depend>time</exec_depend>
-  <exec_depend>math</exec_depend>
-  <exec_depend>socket</exec_depend>
-  <exec_depend>subprocess</exec_depend>
-  <exec_depend>busio</exec_depend>
-  <exec_depend>board</exec_depend>
-  <exec_depend>adafruit_ina3221</exec_depend>
-  <exec_depend>adafruit_motor</exec_depend>
-  <exec_depend>turtlebot3_bringup</exec_depend>
-  <exec_depend>turtlebot3_navigation2</exec_depend>
+  <!-- The Adafruit PCA9685 / INA3221 libraries have no rosdep keys: see requirements.txt. -->
   <exec_depend>zed_msgs</exec_depend>
   <exec_depend>zed_wrapper</exec_depend>
   <exec_depend>depthimage_to_laserscan</exec_depend>

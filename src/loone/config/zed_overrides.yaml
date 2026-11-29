@@ -1,0 +1,39 @@
+# Loon-E settings for the ZED X, on top of zed_wrapper's common_stereo.yaml and zedx.yaml.
+# Passed by slam_launch.py as ros_params_override_path. These are what ran on the boat until
+# 2026-11 (they lived as edits inside the team's fork of the wrapper, partly uncommitted).
+/**:
+  ros__parameters:
+    general:
+      grab_resolution: 'HD1080'
+      grab_frame_rate: 60
+      camera_timeout_sec: 50
+      camera_max_reconnect: 50
+      pub_resolution: 'CUSTOM'       # downscaled, for the Wi-Fi link to the basestation
+      pub_downscale_factor: 3.0
+      grab_compute_capping_fps: 60.0
+      pub_frame_rate: 60.0
+      async_image_retrieval: true
+    video:
+      publish_left_right: true
+      publish_stereo: true
+    depth:
+      max_depth: 20.0                # was 40.0; wrapper 5.6 caps the ZED X (2.2 mm lens) at 20
+      publish_depth_info: true
+    pos_tracking:
+      publish_pose_cov: true
+      publish_cam_path: true
+    gnss_fusion:
+      gnss_fusion_enabled: false     # off on the boat since 2026-11-12
+      gnss_fix_topic: '/navsatfix'
+      gnss_zero_altitude: true
+    mapping:
+      mapping_enabled: true
+    object_detection:
+      od_enabled: true
+      detection_model: 'CUSTOM_YOLOLIKE_BOX_OBJECTS'   # loone.onnx, classes in model.yaml
+      max_range: 20.0
+    stream_server:
+      codec: 'H264'
+      port: 5006
+      bitrate: 1000
+      target_framerate: 15

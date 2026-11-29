@@ -32,12 +32,10 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'phone = loone.phone:main',
+            'hardware_node = loone.hardware_node:main',
+            'hardware_test = loone.demo:main',
+            'terminal_node = loone.terminal_node:main',
             'task = loone.task:main',
-            'path_planning = loone.path_planning:main',
-            'motor = loone.motor:main',
-            'battery_node = loone.battery_node:main',
-            'hardware_test = loone.test:main',
         ],
     },
 )

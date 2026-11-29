@@ -1,52 +1,36 @@
 # Configurations
-/task:
-  ros__parameters:
-    task: [2.1]
-    # GPS course, one entry per waypoint. These must be the same length and
-    # non-empty -- task.py raises at startup otherwise.
-    latitude: [63.440734, 63.440460]
-    longitude: [10.423366, 10.422980]
-    error_lat: 0.00001 # Allowed deviation in latitude from GPS point
-    error_long: 0.00002 # Allowed deviation in longitude from GPS point
-    camera_fov: 40.0 # Expected horizontal distance visible in camera frame, metres
-    # ZED object detection topic; follows the camera_name/zed_node_name launch args.
-    objects_topic: "/zedx/zed_node/obj_det/objects"
-    has_map: False
-    has_camera: True
-    timer_period: 0.5
-
-/phone:
-  ros__parameters:
-    phone_port: 5000 # Port on the phone to route to the computer
-    computer_port: 5000 # Port on the computer to route to the phone
-    host: "127.0.0.1" # Host for the phone node (default is localhost)
-
-/motor:
+/hardware_node:
   ros__parameters:
     timer_period: 0.5 # Timer period in seconds
     i2c: True        # If connection to I2C devices required
     freq: 50          # PCA9685 PWM frequency in Hz
-    factor: 0.75      # Initial propeller throttle factor
+    pca_clock: 25760154  # PCA9685 oscillator in Hz; set to 25e6 * measured PWM Hz / freq (measured 51.55 Hz at 50)
+    factor: 0.5       # Propeller cruise throttle while driving (-1 to 1)
+    speed: 0.2        # Propeller throttle for plain forward / reverse (-1 to 1)
     center: 0.5      # Rudder center fraction (0 degrees)
 
     kp: 2.0           # PID proportional gain
     ki: 0.5           # PID integral gain
     kd: 0.02           # PID derivative gain
     max: 90.0         # Max heading error / PID output clamp (degrees)
-    diff: 0.2         # Deviation from stationary state (percentage, 0 to 1)
+    diff: 0.4         # Propeller throttle offset from neutral when turning in place (0 to 1)
 
     prop_min: 1120    # Propeller servo min pulse width (µs)
     prop_max: 1880    # Propeller servo max pulse width (µs)
+    carriage_min: 500   # Ball carriage servo min pulse width (µs)
+    carriage_max: 2500  # Ball carriage servo max pulse width (µs)
+    carriage_range: 180 # Ball carriage servo travel (degrees): 180 or 270 model
+    launcher_min: 1100  # Ball launcher ESC min pulse width (µs)
+    launcher_max: 1900  # Ball launcher ESC max pulse width (µs)
+    load_time: 5.0      # Seconds the ball launcher wheel runs backwards to load
+    load_power: 0.1     # Default ball launcher throttle while loading (0 to 1)
+    launch_time: 5.0    # Seconds the ball launcher wheel keeps running after firing
+    launch_power: 0.1   # Default ball launcher throttle while firing (0 to 1)
+    command_timeout: 1.0  # Stop the props after this long without a motor_command (s); senders repeat theirs
+    heading_timeout: 1.0  # Refuse heading hold if the newest ZED heading is older than this (s)
     rudder_min: 1220  # Rudder servo min pulse width (µs)
     rudder_max: 1820  # Rudder servo max pulse width (µs)
 
-/path_planning:
-  ros__parameters:
-    dist: 4
-    radius: 2
-
-/battery_node:
-  ros__parameters:
     dw_min: 15.0      # Min voltage of Dewalt battery
     dw_max: 21.0      # Max voltage of Dewalt battery
     br_min: 13.2      # Min voltage of Blue Robotics battery

@@ -1,0 +1,9 @@
+# <default|enable|disable|mask> <unit...>. disable also stops the unit.
+default  multi-user.target      # headless; desktop on demand: sudo systemctl isolate graphical.target
+mask     sleep.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+# Not used by the boat stack, and RAM is tight on 8 GB.
+disable  docker.service docker.socket containerd.service
+# Updates are manual: an update right before a run is worse than a missing one.
+disable  apt-daily.timer apt-daily-upgrade.timer
+# NetworkManager runs the network, so networkd's wait-online only times out.
+mask     systemd-networkd-wait-online.service
