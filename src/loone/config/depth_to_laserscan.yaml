@@ -6,6 +6,6 @@
     ros__parameters:
         scan_time: 0.033 # Time in seconds between scans reported in the LaserScan message
         range_min: 0.3 # Points closer than this (in meters) are discarded - keep above zed.min_depth
-        range_max: 10.0 # Points further than this (in meters) are discarded - must be <= zedx.yaml depth.max_depth
+        range_max: 10.0 # Points further than this (in meters) are discarded - must be <= depth.max_depth in zed_overrides.yaml
         scan_height: 1 # Number of rows of the depth image used for the laser projection
         output_frame: "zedx_left_camera_frame" # [overwritten by launch file] frame the LaserScan is published in

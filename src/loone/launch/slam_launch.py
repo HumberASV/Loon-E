@@ -20,6 +20,14 @@ default_depth_to_laserscan_params_file = os.path.join(
     'depth_to_laserscan.yaml'
 )
 
+# The boat's camera settings, layered over the stock zed_wrapper config (src/zedx is the
+# unmodified Stereolabs wrapper, so this file is the only place they live).
+default_zed_overrides_path = os.path.join(
+    get_package_share_directory('loone'),
+    'config',
+    'zed_overrides.yaml'
+)
+
 default_custom_object_detection_config_path = os.path.join(
     get_package_share_directory('loone'),
     'config',
@@ -59,6 +67,7 @@ def generate_launch_description():
             'publish_map_tf': 'false',  # SLAM Toolbox publishes map -> odom instead
             'use_sim_time': use_sim_time,
             'custom_object_detection_config_path': default_custom_object_detection_config_path,
+            'ros_params_override_path': default_zed_overrides_path,
             # debug.disable_nitros: with isaac_ros_nitros installed the wrapper publishes
             # images through NITROS only and creates no image_transport publishers, so
             # rgb/.../image/compressed disappears and the basestation's camera feed (which

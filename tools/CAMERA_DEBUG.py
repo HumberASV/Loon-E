@@ -31,7 +31,7 @@ import time
 from dataclasses import dataclass, field
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # project root
-ZEDX_YAML = os.path.join(ROOT, 'src', 'zedx', 'zed_wrapper', 'config', 'zedx.yaml')
+ZED_CONFIG = os.path.join(ROOT, 'src', 'loone', 'config', 'zed_overrides.yaml')  # grab settings
 DT_CAM = '/proc/device-tree/tegra-camera-platform/modules'
 DT_MUX = '/sys/firmware/devicetree/base/bus@0/cam_i2cmux'
 ZED_HEADER = '/usr/local/zed/include/sl/Camera.hpp'
@@ -392,7 +392,7 @@ def fmt_modes(modes):
 
 def read_config():
     try:
-        with open(ZEDX_YAML) as f:
+        with open(ZED_CONFIG) as f:
             text = f.read()
     except OSError:
         return None, None
@@ -402,7 +402,7 @@ def read_config():
 
 
 def check_config(modes, res, fps):
-    where = os.path.relpath(ZEDX_YAML, ROOT)
+    where = os.path.relpath(ZED_CONFIG, ROOT)
     if res is None or fps is None:
         return 'WARN', f'could not read grab_resolution / grab_frame_rate from {where}'
     if res not in RESOLUTIONS:

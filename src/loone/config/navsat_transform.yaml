@@ -1,6 +1,6 @@
 # config/navsat_transform.yaml
 # robot_localization's navsat_transform_node, added ALONGSIDE the ZED wrapper's own
-# gnss_fusion (config/common_stereo.yaml, in the zed_wrapper submodule), which still
+# gnss_fusion (config/zed_overrides.yaml, off for now), which still
 # owns map->odom->base_link TF and pos_tracking. This node is NOT part of that chain:
 # broadcast_utm_transform is off and its odometry/gps output topic is unused. Its only
 # job is to expose the /fromLL and /toLL services (robot_localization/srv) so a
