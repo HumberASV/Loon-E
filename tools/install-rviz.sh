@@ -26,7 +26,7 @@ remove_packages() {
     for pkg in "${PACKAGES[@]}"; do
         if [[ -d "$SRC_DIR/$pkg" ]]; then
             echo "Removing $SRC_DIR/$pkg"
-            rm -rf "$SRC_DIR/$pkg"
+            rm -rf "${SRC_DIR:?}/$pkg"
         fi
     done
     # Clean stale build artifacts so colcon doesn't trip over deleted packages.
@@ -51,7 +51,7 @@ install_packages() {
     git -C "$TMP_DIR/zed-ros2-examples" sparse-checkout set "${PACKAGES[@]}" >/dev/null
 
     for pkg in "${PACKAGES[@]}"; do
-        rm -rf "$SRC_DIR/$pkg"
+        rm -rf "${SRC_DIR:?}/$pkg"
         cp -r "$TMP_DIR/zed-ros2-examples/$pkg" "$SRC_DIR/$pkg"
         echo "Installed $SRC_DIR/$pkg"
     done

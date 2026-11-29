@@ -1,6 +1,6 @@
 """Standalone launcher ESC probe. Stop hardware_node first (same I2C bus).
 
-Usage: python3 launcher_probe.py [channel]   (default 3)
+Usage: python3 tools/tester.py [channel]   (default 3)
 Arms the ESC with 1500 us for 3 s, then steps through pulses; Ctrl+C returns to neutral.
 """
 import sys

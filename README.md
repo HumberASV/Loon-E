@@ -74,10 +74,10 @@ Loon-E/
 ├── system/                      # Boat OS configuration: installer, files, package lists (see system/README.md)
 ├── tools/                       # Scripts for hardware management, calibration and diagnostics
 ├── wiki/                        # Additional documentation
+│   ├── CAMERA.md                # Debugging the ZED X camera
 │   ├── CONTRIBUTING.md          # Instructions on contributing to this repository
+│   ├── PWM.md                   # Debugging the PWM hardware (ESCs, servos)
 │   └── TODO.md                  # Outstanding work (e.g. replacing the phone GPS source)
-├── CAMERA_NOT_WORKING.md        # Debugging the ZED X camera
-├── DEBUG.md                     # Debugging the PWM hardware (ESCs, servos)
 ├── requirements.txt             # Python dependencies
 ├── LICENSE                      # MIT license
 └── README.md                    # Primary documentation

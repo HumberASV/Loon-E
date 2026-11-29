@@ -14,7 +14,7 @@ jobs:
         run: |
           shellcheck -S warning system/install.sh system/rootfs/etc/profile.d/loone.sh \
             system/rootfs/usr/local/bin/start system/rootfs/usr/local/bin/wtf \
-            system/rootfs/usr/local/bin/fast_reset
+            system/rootfs/usr/local/bin/fast_reset tools/install-rviz.sh
 
   test-loone:
     runs-on: ubuntu-24.04

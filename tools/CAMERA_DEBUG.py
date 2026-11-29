@@ -2,7 +2,7 @@
 """ZED X camera debug tool.
 
 Checks every layer of the camera stack, from the device tree up to the ZED SDK,
-then prints a chart of the results and what they mean. See CAMERA_NOT_WORKING.md
+then prints a chart of the results and what they mean. See wiki/CAMERA.md
 for the background.
 
 Needs root: a failed capture leaves Argus holding the camera until
@@ -541,7 +541,7 @@ def diagnose():
                          f'{sensor_label(ok[0])} works. The ZED SDK needs both, so the camera '
                          f'cannot open. {where} Power off and reseat the GMSL cable, try GMSL '
                          'port 1, swap the cable or camera, then contact Stereolabs. See '
-                         'CAMERA_NOT_WORKING.md.')
+                         'wiki/CAMERA.md.')
         elif not ok:
             notes.append('Neither sensor sends frames. ' + (
                 'The kernel logged capture errors: suspect the GMSL cable or ZED Link card.'
@@ -560,7 +560,7 @@ def diagnose():
     if not notes and all(v in ('PASS', 'INFO', 'SKIP') for v in r.values()):
         notes.append('The camera is healthy. If jtop shows the GPU idle, object detection only '
                      'runs while something subscribes to /zedx/zed_node/obj_det/objects (see '
-                     'CAMERA_NOT_WORKING.md).')
+                     'wiki/CAMERA.md).')
     return notes
 
 
