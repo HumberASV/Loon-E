@@ -26,6 +26,8 @@
     load_power: 0.1     # Default ball launcher throttle while loading (0 to 1)
     launch_time: 5.0    # Seconds the ball launcher wheel keeps running after firing
     launch_power: 0.1   # Default ball launcher throttle while firing (0 to 1)
+    command_timeout: 1.0  # Stop the props after this long without a motor_command (s); senders repeat theirs
+    heading_timeout: 1.0  # Refuse heading hold if the newest ZED heading is older than this (s)
     rudder_min: 1220  # Rudder servo min pulse width (µs)
     rudder_max: 1820  # Rudder servo max pulse width (µs)
 

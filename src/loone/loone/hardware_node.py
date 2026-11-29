@@ -24,12 +24,23 @@ Publishes:
     battery_status/main    (sensor_msgs/BatteryState, Blue Robotics, primary battery)
     rc_state       (Int8MultiArray: [auto, estop] raw line levels)
 
+Safety, enforced here so that it holds for every publisher (terminal_node, a future task node,
+`ros2 topic pub` from a laptop):
+    * The props stop if no motor_command arrives for command_timeout seconds, so whatever is
+      commanding the boat must re-send its command steadily (terminal_node does, every 0.1 s).
+      This covers a dropped SSH session killing terminal_node. It can't cover the Jetson itself
+      freezing: the PCA9685 keeps the last pulse.
+    * While the e-stop line (D13) is low, motor and ball launcher commands are refused, and the
+      props and launcher stop as soon as it goes low.
+    * Heading hold stops if the ZED heading is older than heading_timeout seconds.
+
 The battery topics report present=False when the INA3221 can't be read, so that
 subscribers can tell a failed sensor from a flat battery.
 """
 
 import math
 import threading
+import time
 
 from nav_msgs.msg import Odometry
 import rclpy
@@ -90,6 +101,11 @@ class HardwareNode(Node):
         self.declare_parameter('load_power', 0.1)    # Default launcher throttle while loading
         self.declare_parameter('launch_time', 5.0)   # Seconds the wheel runs after firing
         self.declare_parameter('launch_power', 0.1)  # Default launcher throttle while firing
+        # Safety (s): stop the props after command_timeout without a motor_command, refuse
+        # heading hold on a ZED heading older than heading_timeout, check every safety_period.
+        self.declare_parameter('command_timeout', 1.0)
+        self.declare_parameter('heading_timeout', 1.0)
+        self.declare_parameter('safety_period', 0.1)
 
         timer_period = self.get_parameter('timer_period').value
         self.i2c = self.get_parameter('i2c').value
@@ -97,6 +113,8 @@ class HardwareNode(Node):
         self.load_power = self.get_parameter('load_power').value
         self.launch_time = self.get_parameter('launch_time').value
         self.launch_power = self.get_parameter('launch_power').value
+        self.command_timeout = self.get_parameter('command_timeout').value
+        self.heading_timeout = self.get_parameter('heading_timeout').value
 
         # ---- Hardware bring-up ----
         self.hardware = None
@@ -135,7 +153,9 @@ class HardwareNode(Node):
 
         # Variables from topics
         self.current_heading = math.nan
-        self.command = None
+        self.heading_stamp = None  # time.monotonic() of the last odometry
+        self.command = None        # Last motor command run; None or 0 = props stopped
+        self.command_stamp = None  # time.monotonic() of the last motor_command
 
         # True while reads of a working INA3221 are failing, so that a dropout is logged
         # once rather than on every timer tick.
@@ -174,6 +194,8 @@ class HardwareNode(Node):
         # motor_command only arrives when something is commanding the boat, but the
         # basestation treats a silent 'motor' topic as lost telemetry.
         self.motor_timer = self.create_timer(timer_period, self.publish_motor)
+        self.safety_timer = self.create_timer(
+            self.get_parameter('safety_period').value, self.check_safety)
         self.get_logger().info('hardware_node ready.')
 
     # ------------------------------------------------------------------ errors
@@ -306,6 +328,40 @@ class HardwareNode(Node):
         """
         q = msg.pose.pose.orientation
         self.current_heading = yaw_to_heading(q.x, q.y, q.z, q.w)
+        self.heading_stamp = time.monotonic()
+
+    # ------------------------------------------------------------------ safety
+
+    def estop_engaged(self) -> bool:
+        """Report whether the e-stop line (D13) is low."""
+        return self.hardware is not None and not self.hardware.estop
+
+    def stop_props(self, reason: str) -> None:
+        """Stop the propellers for a safety reason. Retried on the next check if the bus fails."""
+        try:
+            self.hardware.propellors.stop()
+        except OSError as e:
+            self.log_bus_error(f'stopping the propellers ({reason})', e)
+            return
+        self.command = 0
+        self.get_logger().error(f'Propellers stopped: {reason}.')
+
+    def check_safety(self) -> None:
+        """Stop the props on e-stop or command timeout, and the launcher on e-stop."""
+        if self.hardware is None:
+            return
+        estop = self.estop_engaged()
+        if estop and self.ball_thread is not None and self.ball_thread.is_alive():
+            try:
+                self.hardware.ball_launcher.cancel()
+            except OSError as e:
+                self.log_bus_error('stopping the ball launcher (e-stop)', e)
+        if self.command in (None, 0):
+            return
+        if estop:
+            self.stop_props('e-stop engaged')
+        elif time.monotonic() - self.command_stamp > self.command_timeout:
+            self.stop_props(f'no motor_command for {self.command_timeout} s')
 
     def task_callback(self, msg) -> None:
         """Handle incoming task commands and drive the propellers.
@@ -315,8 +371,12 @@ class HardwareNode(Node):
                 target heading and index 2 is the turn direction.
         """
         data = msg.data
-        self.get_logger().info(f"Task: {msg.data}")
-        self.command = int(data[0])
+        self.get_logger().debug(f'Task: {msg.data}')
+        if len(data) < 3:
+            self.get_logger().error(
+                f'motor_command needs [command, heading, dir], got {list(data)}.')
+            return
+        command = int(data[0])
         target_heading = data[1]
         direction = data[2]
 
@@ -324,9 +384,15 @@ class HardwareNode(Node):
             self.get_logger().info("I2C disabled, no action")
             return
         propellors = self.hardware.propellors
+        if command != 0 and self.estop_engaged():
+            self.get_logger().error('E-stop engaged, refusing motor command.',
+                                    throttle_duration_sec=BUS_ERROR_LOG_PERIOD)
+            command = 0
+        heading_age = (math.inf if self.heading_stamp is None
+                       else time.monotonic() - self.heading_stamp)
 
         try:
-            match self.command:
+            match command:
                 case -1: #reverse
                     propellors.reverse()
 
@@ -341,9 +407,12 @@ class HardwareNode(Node):
                         propellors.turn_in_place(direction)
 
                 case 3: #drive
-                    if math.isnan(self.current_heading):
-                        self.get_logger().warning("No ZED heading yet, stopping instead of driving.")
+                    if heading_age > self.heading_timeout:
+                        self.get_logger().warning(
+                            'No recent ZED heading, stopping instead of driving.',
+                            throttle_duration_sec=BUS_ERROR_LOG_PERIOD)
                         propellors.stop()
+                        command = 0
                     else:
                         propellors.drive(self.current_heading, target_heading)
 
@@ -351,9 +420,11 @@ class HardwareNode(Node):
                     self.get_logger().info("Improper command, no action")
                     return
         except OSError as e:
-            self.log_bus_error(f'running motor command {self.command}', e)
+            self.log_bus_error(f'running motor command {command}', e)
             return
 
+        self.command = command
+        self.command_stamp = time.monotonic()
         self.publish_motor()
 
     def ball_launcher_callback(self, msg) -> None:
@@ -384,6 +455,9 @@ class HardwareNode(Node):
                     ball_launcher.cancel()
                 except OSError as e:
                     self.log_bus_error('stopping the ball launcher', e)
+                return
+            case 1 | 2 if self.estop_engaged():
+                self.get_logger().error('E-stop engaged, refusing ball launcher command.')
                 return
             case 1: #load
                 sequence = ball_launcher.load

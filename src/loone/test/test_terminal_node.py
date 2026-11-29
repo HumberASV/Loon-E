@@ -55,13 +55,13 @@ class TestCommands:
         assert _sent(node.ball_pub) == [[1.0, 0.0]]
 
     def test_fire_with_power(self, node):
-        node.run_line('f 0.5')
+        node.run_line('f 5')   # the prompt's 0-7 scale, tenths of full throttle
 
         assert _sent(node.ball_pub) == [[2.0, 0.5]]
         assert node.launch_power == 0.5
 
     def test_fire_prompts_for_power(self, node):
-        with patch('builtins.input', return_value='0.25'):
+        with patch('builtins.input', return_value='2.5'):
             node.run_line('fire')
 
         assert _sent(node.ball_pub) == [[2.0, 0.25]]
@@ -72,7 +72,7 @@ class TestCommands:
 
         assert _sent(node.ball_pub) == [[2.0, pytest.approx(0.1)]]
 
-    @pytest.mark.parametrize('power', ['0', '1.5', 'lots'])
+    @pytest.mark.parametrize('power', ['0', '8', 'lots'])
     def test_fire_rejects_bad_power(self, node, power):
         node.run_line(f'f {power}')
 
@@ -126,14 +126,24 @@ class TestHeading:
 
         assert _sent(node.motor_pub) == [[3.0, 90.0, 0.0]] * 3
 
-    def test_another_command_ends_held_heading(self, node):
+    def test_another_command_replaces_held_heading(self, node):
         node.run_line('h 90')
         node.run_line('w')
         node.motor_pub.reset_mock()
 
         node.update()
 
-        node.motor_pub.publish.assert_not_called()
+        assert _sent(node.motor_pub) == [[1.0, 0.0, 0.0]]
+
+    @pytest.mark.parametrize('line, expected', [('w', [1.0, 0.0, 0.0]), ('d', [2.0, 0.0, -1.0])])
+    def test_update_repeats_motor_command(self, node, line, expected):
+        # hardware_node stops the props if motor_command goes quiet.
+        node.run_line(line)
+        node.motor_pub.reset_mock()
+
+        node.update()
+
+        assert _sent(node.motor_pub) == [expected]
 
     def test_stop_ends_held_heading(self, node):
         node.run_line('h 90')
@@ -149,7 +159,7 @@ class TestHeading:
 
 class TestFailClosed:
 
-    REFUSED = ['w', 'x', 'a', 'd', 'h 90', 'l', 'f 0.5']
+    REFUSED = ['w', 'x', 'a', 'd', 'h 90', 'l', 'f 5']
 
     @pytest.mark.parametrize('line', REFUSED)
     def test_refuses_before_any_rc_state(self, node, line):
@@ -197,7 +207,7 @@ class TestFailClosed:
 
     def test_rc_state_going_stale_mid_run_sends_stop(self, node):
         _rc(node)
-        node.run_line('f 0.5')
+        node.run_line('f 5')
         node.ball_pub.reset_mock()
 
         node.rc_stamp = time.monotonic() - node.rc_timeout - 1.0

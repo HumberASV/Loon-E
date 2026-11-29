@@ -17,8 +17,9 @@ commands, so it runs alongside hardware_node, which owns the hardware. Run it wi
 
 Commands fail closed: anything that moves the boat or the launcher is refused while
 the e-stop is engaged or rc_state has gone quiet, and if either happens mid-run this
-node sends stop. A command otherwise holds until the next one, so this can't protect
-against being killed outright; hardware_node has no timeout of its own.
+node sends stop. The active propeller command is re-sent every update_period, because
+hardware_node stops the props when motor_command goes quiet for its command_timeout.
+That is what stops the boat if this node dies (a dropped SSH session kills it).
 """
 
 import math
@@ -69,7 +70,7 @@ class TerminalNode(Node):
         self.estop_clear = False       # Last e-stop line level; low means engaged
         self.rc_stamp = None           # time.monotonic() of the last rc_state
         self.active = False            # A command we sent may still be running
-        self.target_heading = None     # Heading being held, or None
+        self.motor = None              # (command, heading, direction) being re-sent, or None
 
         self.motor_pub = self.create_publisher(Float32MultiArray, 'motor_command', 10)
         self.ball_pub = self.create_publisher(Float32MultiArray, 'ball_launcher_command', 10)
@@ -98,21 +99,21 @@ class TerminalNode(Node):
         return None
 
     def update(self) -> None:
-        """Stop if it has become unsafe; otherwise keep any held heading going.
+        """Stop if it has become unsafe; otherwise re-send the active propeller command.
 
-        hardware_node runs one PID cycle per drive command, so holding a heading means
-        sending them continuously.
+        hardware_node times a command out if it isn't repeated, and runs one PID cycle
+        per drive command, so a held heading needs a steady stream of them too.
         """
         fault = self.fault()
         with self.lock:
             active = self.active
-            target_heading = self.target_heading
+            motor = self.motor
         if fault is not None:
             if active:
                 self.get_logger().error(f'Stopping: {fault}.')
                 self.send_stop()
-        elif target_heading is not None:
-            self.send_motor(MOTOR_DRIVE, target_heading)
+        elif motor is not None:
+            self.send_motor(*motor)
 
     # ------------------------------------------------------------------ commands
 
@@ -132,7 +133,7 @@ class TerminalNode(Node):
         """Stop the propellers and the ball launcher."""
         with self.lock:
             self.active = False
-            self.target_heading = None
+            self.motor = None
         self.send_motor(MOTOR_STOP)
         self.send_ball(BALL_STOP)
 
@@ -144,14 +145,14 @@ class TerminalNode(Node):
             return False
         return True
 
-    def run_motor(self, command: int, direction: float = 0.0) -> None:
-        """Run a propeller command, ending any held heading."""
+    def run_motor(self, command: int, heading: float = 0.0, direction: float = 0.0) -> None:
+        """Start a propeller command, replacing the previous one."""
         if not self.allowed():
             return
         with self.lock:
             self.active = True
-            self.target_heading = None
-        self.send_motor(command, direction=direction)
+            self.motor = (command, heading, direction)
+        self.send_motor(command, heading, direction)
 
     def run_heading(self, text: str) -> None:
         """Start holding the heading in text, in degrees."""
@@ -162,14 +163,8 @@ class TerminalNode(Node):
         if not math.isfinite(heading):
             self.get_logger().error(f"Heading must be a number of degrees, got '{text}'.")
             return
-        if not self.allowed():
-            return
         # PropellorController.drive() takes targets in [-180, 180].
-        heading = (heading + 180.0) % 360.0 - 180.0
-        with self.lock:
-            self.active = True
-            self.target_heading = heading
-        self.send_motor(MOTOR_DRIVE, heading)
+        self.run_motor(MOTOR_DRIVE, (heading + 180.0) % 360.0 - 180.0)
 
     def run_ball(self, command: int, power: float = 0.0) -> None:
         """Run a ball launcher sequence."""
@@ -214,10 +209,10 @@ class TerminalNode(Node):
                 self.run_motor(MOTOR_REVERSE)
 
             case 'a' | 'left':
-                self.run_motor(MOTOR_TURN, TURN_LEFT)
+                self.run_motor(MOTOR_TURN, direction=TURN_LEFT)
 
             case 'd' | 'right':
-                self.run_motor(MOTOR_TURN, TURN_RIGHT)
+                self.run_motor(MOTOR_TURN, direction=TURN_RIGHT)
 
             case 'h' | 'heading':
                 self.run_heading(arg)
@@ -277,7 +272,7 @@ def main(args=None) -> None:
     except Exception as e:
         node.get_logger().error(f'terminal_node error: {e}')
     finally:
-        # Stop the timer first so that it can't restart a held heading after the stop.
+        # Stop the timer first so that it can't re-send a command after the stop.
         executor.shutdown()
         node.shutdown()
         node.destroy_node()

@@ -157,6 +157,91 @@ class TestTaskCallback:
         node.task_callback(_task(1))
         node.motor_pub.publish.assert_not_called()
 
+    def test_short_command_is_ignored(self, node):
+        # Used to raise IndexError, which ended the node and motor control with it.
+        node.task_callback(SimpleNamespace(data=[1.0]))
+        node.hardware.propellors.forward.assert_not_called()
+
+    def test_drive_stops_on_stale_heading(self, node):
+        node.odom_callback(_odom(180.0))
+        node.heading_stamp -= node.heading_timeout + 1.0
+
+        node.task_callback(_task(3, target_heading=90))
+
+        node.hardware.propellors.drive.assert_not_called()
+        node.hardware.propellors.stop.assert_called_once()
+
+
+class TestSafety:
+    """check_safety() and the e-stop checks hold for every motor_command publisher."""
+
+    def test_props_stop_when_commands_stop(self, node):
+        node.task_callback(_task(1))
+        node.command_stamp -= node.command_timeout + 1.0
+
+        node.check_safety()
+
+        node.hardware.propellors.stop.assert_called_once()
+        assert node.command == 0
+
+    def test_repeated_commands_keep_running(self, node):
+        node.task_callback(_task(1))
+
+        node.check_safety()
+
+        node.hardware.propellors.stop.assert_not_called()
+
+    def test_stopped_props_are_left_alone(self, node):
+        node.check_safety()
+        node.task_callback(_task(0))
+        node.command_stamp -= node.command_timeout + 1.0
+        node.hardware.propellors.stop.reset_mock()
+
+        node.check_safety()
+
+        node.hardware.propellors.stop.assert_not_called()
+
+    def test_estop_refuses_motor_commands(self, node):
+        node.hardware.estop = False   # line low = engaged
+
+        node.task_callback(_task(1))
+
+        node.hardware.propellors.forward.assert_not_called()
+        node.hardware.propellors.stop.assert_called_once()
+
+    def test_estop_stops_running_props(self, node):
+        node.task_callback(_task(1))
+        node.hardware.estop = False
+
+        node.check_safety()
+
+        node.hardware.propellors.stop.assert_called_once()
+
+    def test_estop_refuses_ball_launcher(self, node):
+        node.hardware.estop = False
+
+        node.ball_launcher_callback(_ball(2))
+
+        assert node.ball_thread is None
+
+    def test_estop_cancels_running_sequence(self, node):
+        node.ball_thread = MagicMock()
+        node.ball_thread.is_alive.return_value = True
+        node.hardware.estop = False
+
+        node.check_safety()
+
+        node.hardware.ball_launcher.cancel.assert_called_once()
+
+    def test_bus_error_while_stopping_retries(self, node):
+        node.task_callback(_task(1))
+        node.command_stamp -= node.command_timeout + 1.0
+        node.hardware.propellors.stop.side_effect = OSError('bus')
+
+        node.check_safety()
+
+        assert node.command == 1   # still moving as far as we know, so the next check retries
+
 
 class TestPublishMotor:
 
