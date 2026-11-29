@@ -11,7 +11,7 @@ Resets, in order, repeated:
   rebind  unbind and rebind sensor 1's kernel driver (re-runs its probe)
   full    stop IMU_Daemon / zed_x_daemon / nvargus-daemon, clear the Argus
           socket and IPC shared memory, reload the ZED kernel modules, start
-          everything again (what tools/fast_reset does)
+          everything again (what fast_reset does)
 
 Needs root; started as a normal user, it re-runs itself with sudo.
 

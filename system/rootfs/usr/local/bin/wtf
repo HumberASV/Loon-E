@@ -120,5 +120,5 @@ echo ""
 echo -e "${CYAN}Summary${NC}: ${GREEN}${pass_count} passed${NC}, ${RED}${fail_count} failed${NC}"
 
 if [ "$fail_count" -ne 0 ]; then
-    echo -e "${YELLOW}Some checks failed. Try running tools/reset.sh, or tools/CAMERA_DEBUG.py for a full camera check${NC}"
+    echo -e "${YELLOW}Some checks failed. Try fast_reset, or ~/Loon-E/tools/CAMERA_DEBUG.py for a full camera check${NC}"
 fi

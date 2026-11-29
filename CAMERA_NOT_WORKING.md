@@ -105,11 +105,11 @@ first, reboot, then start the camera. This board supports modes 0 (15W),
 1 (25W, default) and 2 (MAXN_SUPER). **There is no mode 3.** It's currently in
 **MAXN_SUPER**.
 
-### 3. `tools/reset.sh` / `tools/fast_reset` open the camera themselves
+### 3. `fast_reset` opens the camera itself
 
-They finish with `ZED_Explorer -a` to check the camera. They also unload and
-reload the ZED driver. Running one right before a launch adds another
-open/restart cycle. On a clean boot, don't run them before the first launch.
+It finishes with `ZED_Explorer -a` to check the camera. It also unloads and
+reloads the ZED driver. Running it right before a launch adds another
+open/restart cycle. On a clean boot, don't run it before the first launch.
 
 ### 4. `IMU_Daemon` doesn't come back by itself
 
@@ -117,7 +117,7 @@ open/restart cycle. On a clean boot, don't run them before the first launch.
 `ZED_Diagnostic` or by the SDK's automatic recovery), systemd stops `IMU_Daemon`
 and leaves it stopped. Video still works, but IMU data (which `navsat_transform`
 needs) is gone. Check with `systemctl is-active IMU_Daemon` and start it with
-`sudo systemctl start IMU_Daemon`. `tools/check.sh` checks this too.
+`sudo systemctl start IMU_Daemon`. `wtf` checks this too.
 
 ### 5. `ZED_Diagnostic --dmesg` doesn't test the camera
 
@@ -201,7 +201,7 @@ ros2 launch loone launch.py
 1. **Power off fully** (unplug, not just reboot). Reseat the GMSL cable at the
    camera and at the ZED Link card. Look for bent pins, kinks, moisture or
    corrosion. It's a boat.
-2. Boot, **don't** run `tools/reset.sh`, and run **Test 1** (or `tools/CAMERA_DEBUG.py`). If sensor 1 streams, it's
+2. Boot, **don't** run `fast_reset`, and run **Test 1** (or `tools/CAMERA_DEBUG.py`). If sensor 1 streams, it's
    fixed. Go to step 6.
 3. Move the camera to **GMSL port 1** on the ZED Link card and run Test 1 again.
    If it works there, port 0 or the card is the problem.

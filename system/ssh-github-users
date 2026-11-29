@@ -1,0 +1,5 @@
+# GitHub accounts whose public keys (github.com/<user>.keys) may log in as robo.
+# install.sh tags each key "github:<user>" and replaces the tagged keys on every run, so a key
+# removed on GitHub (or a user removed here) loses access. Untagged keys are left alone.
+LimesKey
+TheFujirose

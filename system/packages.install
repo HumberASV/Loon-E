@@ -1,0 +1,12 @@
+# Installed on top of a fresh JetPack 7.2 flash. Words after # are comments.
+nvidia-jetpack           # CUDA, cuDNN, TensorRT, VPI, OpenCV: the ZED SDK and zed_wrapper need them
+systemd-zram-generator   # compressed swap in RAM (etc/systemd/zram-generator.conf)
+zstd                     # unpacks the ZED SDK installer
+python3-pip              # requirements.txt
+gpiod                    # gpioinfo/gpioget: check the RC lines (D12/D13) and ZED Link PWDN pins
+device-tree-compiler     # dtc: inspect the camera overlay and the live device tree
+fastfetch                # hardware/OS summary. From its PPA, which install.sh adds
+# ROS 2 Jazzy, from the ROS apt source install.sh adds
+ros-jazzy-ros-base
+python3-rosdep
+python3-colcon-common-extensions
