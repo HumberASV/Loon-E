@@ -50,7 +50,7 @@ fi
 section "Checking IMU_Daemon status"
 # IMU_Daemon.service (Requires=zed_x_daemon.service) owns /tmp/imu_daemon.sock,
 # the socket the ZED SDK connects to for motion sensor data. When zed_x_daemon
-# gets stopped/restarted (e.g. by ZED_Diagnostic or reset.sh), systemd's
+# gets stopped/restarted (e.g. by ZED_Diagnostic), systemd's
 # Requires= cascades a stop to IMU_Daemon too, but does NOT bring it back up
 # automatically afterwards - it's left dead until manually restarted, silently
 # breaking IMU/motion sensor connectivity even though video/depth keep working.

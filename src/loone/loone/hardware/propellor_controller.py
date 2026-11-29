@@ -150,14 +150,16 @@ class PropellorController:
             # and factor * outMin (max error); it never drops into reverse.
             reduced = self.remap(output) * self.factor
 
-            if current_error > 0:  # turn right: reduce right propeller
-                self.prop_l.throttle = self.factor
-                self.prop_r.throttle = reduced
-                self.logger.debug(f"Sending Right: {reduced}")
-            else:  # turn left: reduce left propeller
+            # Headings grow clockwise, so a positive error means the boat points right of the
+            # target and must turn left, as the turn_in_place() branch below does.
+            if current_error > 0:  # turn left: reduce left propeller
                 self.prop_l.throttle = reduced
                 self.prop_r.throttle = self.factor
                 self.logger.debug(f"Sending Left: {reduced}")
+            else:  # turn right: reduce right propeller
+                self.prop_l.throttle = self.factor
+                self.prop_r.throttle = reduced
+                self.logger.debug(f"Sending Right: {reduced}")
 
             self.last_error = current_error
             self.last_time = current_time

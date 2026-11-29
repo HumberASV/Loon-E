@@ -93,6 +93,7 @@ if [ $DIFF = 0 ] && [ $files_changed = 1 ]; then
   sysctl -q --system
   hostnamectl set-hostname "$(cat /etc/hostname)"
   nmcli general reload conf
+  systemctl try-reload-or-restart ssh   # validates the config first; open sessions stay up
   systemctl start dev-zram0.swap 2>/dev/null || true
 fi
 
@@ -143,6 +144,8 @@ done
 want=$(grep . <<< "$want" || true)
 if [ $ok = 0 ]; then
   echo "  can't fetch keys from github.com, left as they are"
+elif [ -z "$want" ]; then
+  echo "  no keys from github.com or $keyfile, left as it is (an empty file locks robo out)"
 elif [ "$want" != "$(cat "$keyfile" 2>/dev/null)" ]; then
   if [ $DIFF = 1 ]; then diff -u --label "$keyfile" --label repo <(cat "$keyfile" 2>/dev/null) <(echo "$want") | sed 's/^/    /' || true; fi
   change "update $keyfile" write_keys "$want"

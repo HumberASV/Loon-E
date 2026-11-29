@@ -6,6 +6,7 @@ python3-pip              # requirements.txt
 gpiod                    # gpioinfo/gpioget: check the RC lines (D12/D13) and ZED Link PWDN pins
 device-tree-compiler     # dtc: inspect the camera overlay and the live device tree
 fastfetch                # hardware/OS summary. From its PPA, which install.sh adds
+tmux                     # `start` runs the stack in it, so a Wi-Fi drop doesn't kill hardware_node
 # ROS 2 Jazzy, from the ROS apt source install.sh adds
 ros-jazzy-ros-base
 python3-rosdep

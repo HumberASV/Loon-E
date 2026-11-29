@@ -45,6 +45,11 @@ start                              # terminal 1: the whole stack (start slam_lau
 ros2 run loone terminal_node       # terminal 2: drive by typing commands
 ```
 
+`start` runs inside the tmux session `loone` (reattach: `tmux attach -t loone`), so the stack
+survives a Wi-Fi drop. Run `terminal_node` in a plain SSH session, never in tmux: the boat's sshd
+ends a session that goes silent for ~6 s, which kills `terminal_node`, and `hardware_node`
+then stops the props. If the stack exits, its log is in `~/.ros/log/latest/launch.log`.
+
 `ROS_DOMAIN_ID` is 42 (set in `/etc/profile.d/loone.sh`). Any machine that talks to the boat needs the same value.
 
 ## Project Structure

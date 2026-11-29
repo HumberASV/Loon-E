@@ -3,9 +3,12 @@
 # Only one process can own the camera, and a second launch kills the first one's stream,
 # so this refuses to run while another `ros2 launch loone` is up.
 if pgrep -af 'ros2 launch loone'; then
-    echo "start: the boat stack is already running (above). Stop it first (Ctrl-C in its terminal, or kill the PID)."
+    echo "start: the boat stack is already running (above). See it with: tmux attach -t loone"
     exit 1
 fi
+# Always in tmux: a dropped SSH session sends SIGHUP, which kills hardware_node before it can
+# stop the props, and the PCA9685 keeps the last pulse. Detach: Ctrl-b d.
+[ -n "${TMUX:-}" ] || exec tmux new-session -s loone "$0" "$@"
 . /etc/profile.d/loone.sh
 # shellcheck source=/dev/null
 . ~/Loon-E/install/setup.bash

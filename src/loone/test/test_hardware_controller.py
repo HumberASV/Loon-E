@@ -1,7 +1,10 @@
 from contextlib import ExitStack
+from types import SimpleNamespace
 from unittest.mock import MagicMock, call, patch
 
 import pytest
+
+from loone.hardware.propellor_controller import PropellorController
 
 
 MODULE = 'loone.hardware.hardware_controller'
@@ -222,3 +225,20 @@ class TestShutdown:
 
         hardware.logger.error.assert_called_once()
         hardware.pca.deinit.assert_called_once()
+
+
+class TestPropellorDrive:
+    """drive() turns toward the target, the same way in its PID band and beyond it."""
+
+    @pytest.mark.parametrize('current, target, turns_left', [
+        (10, 0, True), (350, 0, False),    # PID band (|error| <= 45)
+        (90, 0, True), (270, 0, False),    # turn in place
+    ])
+    def test_turns_toward_target(self, current, target, turns_left):
+        props = PropellorController(SimpleNamespace(throttle=0.0), SimpleNamespace(throttle=0.0))
+        props.last_time -= 1.0  # drive() skips a cycle with dt <= 0
+
+        # Headings grow clockwise: 10 is right of 0, so the boat turns left (left prop slower).
+        props.drive(current, target)
+
+        assert (props.prop_l.throttle < props.prop_r.throttle) == turns_left

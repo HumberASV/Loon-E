@@ -1,5 +1,5 @@
-# Python libraries for the boat hardware that Ubuntu and ROS don't package. system/install.sh
-# installs them system-wide. Pinned to what ran on the boat in 2026 (JetPack 6, Python 3.10):
+# Python libraries for the boat hardware that Ubuntu and ROS don't package. Installed with pip
+# by the build steps in README.md. Pinned to what ran on the boat in 2026 (JetPack 6, Python 3.10):
 # re-check on Python 3.12 / JetPack 7.2. pip resolves their own dependencies.
 Adafruit-Blinka==10.1.0
 adafruit-circuitpython-pca9685==3.4.22

@@ -13,7 +13,7 @@ jobs:
       - name: Lint the boat's shell scripts
         run: |
           shellcheck -S warning system/install.sh system/rootfs/etc/profile.d/loone.sh \
-            system/rootfs/usr/local/bin/start system/rootfs/usr/local/bin/wtf \
+            system/rootfs/usr/local/bin/start system/rootfs/usr/local/bin/camera_check \
             system/rootfs/usr/local/bin/fast_reset tools/install-rviz.sh
 
   test-loone:
@@ -31,7 +31,7 @@ jobs:
       # Python is externally managed (PEP 668), as on the boat.
       - name: Install Python test dependencies
         run: |
-          python3 -m pip install --break-system-packages pytest numpy -r requirements.txt
+          python3 -m pip install --break-system-packages pytest -r requirements.txt
 
       - name: Run loone unit tests
         run: |

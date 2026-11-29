@@ -5,8 +5,8 @@ terminal_node relays commands typed by hand. When this is written, it should:
 
     * Publish motor_command and ball_launcher_command as terminal_node does (see
       hardware_node for their formats).
-    * Fail closed on rc_state as terminal_node does, since hardware_node obeys any
-      command it is sent, including while the e-stop is engaged.
+    * Fail closed on rc_state as terminal_node does, and re-send motor_command
+      steadily: hardware_node stops the props after command_timeout without one.
     * Be added to launch/launch.py, with condition=UnlessCondition(sim).
 """
 
